@@ -11,7 +11,14 @@ Not suitable for children because of poorly moderated server. Parental Discretio
 
 Click the extension icon with Chrome in developer mode, click manage extensions, select load unpacked with folder containing files.
 
-### Chrome must be wide-screen so it displays all available attack and switch buttons in one row, best to close chat panels in showdown settings. Only works with most competitive official Smogon server unless you edit code. Smogon sample teams are recommended for play.
+
+## NJtek.net and other self-hosted servers
+
+Open `https://battle.njtek.net` in desktop Chrome, sign in, and choose **Enter Showdown**. The client opens at `https://battle-njtek-net.psim.us/`; the extension runs there automatically, as it does on `https://play.pokemonshowdown.com/`.
+
+For another self-hosted Showdown client, open its battle page, click the extension icon, then **Enable on this site** and grant access. The choice persists across browser restarts. Press a gamepad button with the tab focused. The popup reports controller and battle-control status. Chrome on a phone does not load this desktop extension, though the server itself can be opened on a phone.
+
+### Chrome should be wide-screen so it displays the attack and switch buttons. Closing chat panels in Showdown settings can help. Smogon sample teams are recommended for play.
 
 May make playing more difficult until you memorize controls. This is a memory game extension. If you select fainted Pokemon you need to click OK in popup and press A again to reconnect. You may need to click extension again I forget, but A makes it start working and it says controller connected with popup open when it's working or thinks it is. I don't know about Switch 2 Controller I have a Pikachu Switch 1 Controller you can clone or fork this it's CopyLeft License so whatever you do with it needs to be open source. Don't hide your programs share them. Unless they have vulnerabilities but they all do so put a good disclaimer somewhere.
 
