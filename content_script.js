@@ -1,62 +1,74 @@
-let buttonPressStates = {};
+(() => {
+    if (globalThis.__showdownControllerLoaded) return;
+    globalThis.__showdownControllerLoaded = true;
 
-function triggerClick(selector) {
-    const element = document.querySelector(selector);
-    console.log(element);
-    if (element) {
-        element.click();
+    // Face buttons retain the original extension's Nintendo Switch layout.
+    const actions = new Map([
+        [1, 'button[name="chooseMove"][value="1"]'], // A
+        [0, 'button[name="chooseMove"][value="2"]'], // B
+        [3, 'button[name="chooseMove"][value="3"]'], // X
+        [2, 'button[name="chooseMove"][value="4"]'], // Y
+        [4, 'button[data-tooltip="switchpokemon|0"]'], // L
+        [5, 'button[data-tooltip="switchpokemon|1"]'], // R
+        [6, 'button[data-tooltip="switchpokemon|2"]'], // ZL
+        [7, 'button[data-tooltip="switchpokemon|3"]'], // ZR
+        [8, 'button[data-tooltip="switchpokemon|4"]'], // -
+        [9, 'button[data-tooltip="switchpokemon|5"]'], // +
+        [16, 'label.megaevo, label.terastallize, label.dynamax, label.zmove'], // Home
+    ]);
+
+    let previousButtons = [];
+    let previousGamepadIndex = null;
+
+    function visibleEnabled(selector) {
+        return [...document.querySelectorAll(selector)].find(element =>
+            element.getClientRects().length > 0 &&
+            !element.disabled &&
+            element.getAttribute('aria-disabled') !== 'true' &&
+            !element.classList.contains('disabled') &&
+            !element.closest('fieldset[disabled]')
+        );
     }
-}
 
-function handleGamepadInput() {
-    const gamepad = navigator.getGamepads()[0];
-    if (!gamepad) return;
+    function press(selector) {
+        // Showdown may keep hidden controls for another battle in the DOM.
+        const control = visibleEnabled(`.battle-controls ${selector}`) || visibleEnabled(selector);
+        if (control) control.click();
+    }
 
-    // Define your button mappings and associated actions here
-    const buttonMappings = {
-        1: () => triggerClick('button[name="chooseMove"][value="1"]'), // A for Attack 1
-        0: () => triggerClick('button[name="chooseMove"][value="2"]'), // B for Attack 2
-        3: () => triggerClick('button[name="chooseMove"][value="3"]'), // X for Attack 3
-        2: () => triggerClick('button[name="chooseMove"][value="4"]'), // Y for Attack 4
-        4: () => triggerClick('button[data-tooltip="switchpokemon|0"]'), // L for Switch 1
-        5: () => triggerClick('button[data-tooltip="switchpokemon|1"]'), // R for Switch 2
-        6: () => triggerClick('button[data-tooltip="switchpokemon|2"]'), // ZL for Switch 3
-        7: () => triggerClick('button[data-tooltip="switchpokemon|3"]'), // ZR for Switch 4
-        8: () => triggerClick('button[data-tooltip="switchpokemon|4"]'), // - for Switch 5
-        9: () => triggerClick('button[data-tooltip="switchpokemon|5"]'), // + for Switch 6
-        12: () => triggerClick('div.battle-controls > div > div.movecontrols > div.movemenu > label.megaevo'), // Home to check/uncheck mega evo
-    };
-    
-    gamepad.buttons.forEach((button, index) => {
-        if (button.pressed) {
-            if (!buttonPressStates[index]) { // Check if the button was not previously pressed
-                const action = buttonMappings[index];
-                if (action) {
-                    action(); // Execute the action
-                    buttonPressStates[index] = true; // Mark the button as pressed
-                }
+    function selectedGamepad() {
+        return [...(navigator.getGamepads?.() || [])].find(Boolean) || null;
+    }
+
+    function poll() {
+        const gamepad = selectedGamepad();
+        if (!gamepad || document.hidden || !document.hasFocus()) {
+            previousButtons = [];
+            previousGamepadIndex = null;
+            requestAnimationFrame(poll);
+            return;
+        }
+
+        if (gamepad.index !== previousGamepadIndex) {
+            previousButtons = [];
+            previousGamepadIndex = gamepad.index;
+        }
+
+        gamepad.buttons.forEach((button, index) => {
+            const pressed = button.pressed || button.value > 0.5;
+            if (pressed && !previousButtons[index] && actions.has(index)) {
+                press(actions.get(index));
             }
-        } else {
-            buttonPressStates[index] = false; // Reset the state when the button is released
+            previousButtons[index] = pressed;
+        });
+        requestAnimationFrame(poll);
+    }
+
+    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+        if (message?.type === 'controller-status') {
+            sendResponse({connected: !!selectedGamepad(), battle: !!visibleEnabled('.battle-controls')});
         }
     });
-}
 
-function startGamepadLoop() {
-    const requestAnimationFrame = window.requestAnimationFrame || window.mozRequestAnimationFrame ||
-                                  window.webkitRequestAnimationFrame || window.msRequestAnimationFrame;
-    function loop() {
-        handleGamepadInput();
-        requestAnimationFrame(loop);
-    }
-    loop();
-}
-
-window.addEventListener("gamepadconnected", (event) => {
-    console.log("Gamepad connected:", event.gamepad.id);
-    startGamepadLoop();
-});
-
-window.addEventListener("gamepaddisconnected", (event) => {
-    console.log("Gamepad disconnected:", event.gamepad.id);
-});
+    requestAnimationFrame(poll);
+})();
